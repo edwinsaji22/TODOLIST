@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Priority To-Do List</title>
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background: #f0f2f5;
+        display: flex;
+        justify-content: center;
+        padding: 50px 0;
+    }
+
+    .container {
+        background: #fff;
+        padding: 30px;
+        border-radius: 12px;
+        width: 450px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+        text-align: center;
+        color: #1877f2;
+        margin-bottom: 20px;
+    }
+
+    .task-input {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .task-input input {
+        flex: 1;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+    }
+
+    .task-input select {
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+    }
+
+    .task-input button {
+        padding: 10px 15px;
+        border-radius: 6px;
+        border: none;
+        background: #42b72a;
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .task-input button:hover {
+        background: #36a420;
+    }
+
+    .filters {
+        display: flex;
+        gap: 5px;
+        margin-bottom: 15px;
+    }
+
+    .filters button {
+        flex: 1;
+        padding: 8px 0;
+        border: none;
+        border-radius: 6px;
+        background: #f0f2f5;
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.2s;
+    }
+
+    .filters button.active {
+        background: #1877f2;
+        color: white;
+    }
+
+    ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #f0f2f5;
+        margin-bottom: 10px;
+        border-radius: 8px;
+        padding: 10px;
+        transition: 0.2s;
+    }
+
+    .task-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+    }
+
+    .task-text.completed {
+        text-decoration: line-through;
+        color: gray;
+        opacity: 0.7;
+    }
+
+    .tick {
+        font-size: 18px;
+        color: #42b72a;
+        margin-right: 5px;
+    }
+
+    .priority {
+        font-size: 12px;
+        padding: 2px 8px;
+        border-radius: 5px;
+        color: white;
+        width: fit-content;
+        cursor: default;
+    }
+
+    .priority.high { background: linear-gradient(45deg, #ff4b2b, #ff416c); }
+    .priority.medium { background: linear-gradient(45deg, #fbc531, #f0932b); }
+    .priority.low { background: linear-gradient(45deg, #00b894, #55efc4); }
+
+    .task-actions button {
+        margin-left: 5px;
+        padding: 5px 8px;
+        border-radius: 5px;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 12px;
+    }
+
+    .edit { background: #ffa500; color: white; }
+    .delete { background: #e53935; color: white; }
+
+    .clear {
+        margin-top: 15px;
+        width: 100%;
+        background: black;
+        color: white;
+        padding: 10px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>To-Do List</h1>
+    <div class="task-input">
+        <input type="text" id="taskInput" placeholder="New Task">
+        <select id="prioritySelect">
+            <option value="high" title="Critical: Must be done today!">High</option>
+            <option value="medium" title="Important: Should be done soon">Medium</option>
+            <option value="low" title="Optional: Can be done later">Low</option>
+        </select>
+        <button onclick="addTask()">Add</button>
+    </div>
+
+    <div class="filters">
+        <button class="active" onclick="filterTasks('all')">All</button>
+        <button onclick="filterTasks('completed')">Completed</button>
+        <button onclick="filterTasks('pending')">Pending</button>
+    </div>
+
+    <ul id="taskList"></ul>
+
+    <button class="clear" onclick="clearAll()">Clear All</button>
+</div>
+
+<script>
+    let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+    let currentFilter = 'all';
+
+    function saveTasks() {
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function renderTasks() {
+        const list = document.getElementById('taskList');
+        list.innerHTML = '';
+
+        // Sort tasks by priority: high > medium > low
+        const priorityOrder = { high: 3, medium: 2, low: 1 };
+        tasks.sort((a,b) => priorityOrder[b.priority] - priorityOrder[a.priority]);
+
+        tasks.forEach((task, index) => {
+            if(currentFilter === 'completed' && !task.completed) return;
+            if(currentFilter === 'pending' && task.completed) return;
+
+            const li = document.createElement('li');
+
+            const info = document.createElement('div');
+            info.className = 'task-info';
+
+            const textSpan = document.createElement('span');
+            textSpan.innerHTML = (task.completed ? '<span class="tick">✔</span>' : '') + task.text;
+            textSpan.className = 'task-text' + (task.completed ? ' completed' : '');
+            textSpan.onclick = () => {
+                task.completed = !task.completed;
+                saveTasks();
+                renderTasks();
+            };
+
+            const prioritySpan = document.createElement('span');
+            prioritySpan.textContent = task.priority.toUpperCase();
+            prioritySpan.className = 'priority ' + task.priority;
+            prioritySpan.title = task.priority === 'high' ? 'Critical: Must be done today!' :
+                                 task.priority === 'medium' ? 'Important: Should be done soon' :
+                                 'Optional: Can be done later';
+
+            info.appendChild(textSpan);
+            info.appendChild(prioritySpan);
+
+            const actions = document.createElement('div');
+            actions.className = 'task-actions';
+
+            const editBtn = document.createElement('button');
+            editBtn.textContent = 'Edit';
+            editBtn.className = 'edit';
+            editBtn.onclick = () => editTask(index);
+
+            const delBtn = document.createElement('button');
+            delBtn.textContent = 'Delete';
+            delBtn.className = 'delete';
+            delBtn.onclick = () => deleteTask(index);
+
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+
+            li.appendChild(info);
+            li.appendChild(actions);
+            list.appendChild(li);
+        });
+
+        updateFilterButtons();
+    }
+
+    function addTask() {
+        const input = document.getElementById('taskInput');
+        const priority = document.getElementById('prioritySelect').value;
+        const text = input.value.trim();
+        if(!text) return alert('Task cannot be empty');
+
+        tasks.push({ text, completed: false, priority });
+        input.value = '';
+        saveTasks();
+        renderTasks();
+    }
+
+    function editTask(index) {
+        const newText = prompt('Edit Task:', tasks[index].text);
+        if(newText && newText.trim() !== '') {
+            tasks[index].text = newText.trim();
+            saveTasks();
+            renderTasks();
+        }
+    }
+
+    function deleteTask(index) {
+        tasks.splice(index,1);
+        saveTasks();
+        renderTasks();
+    }
+
+    function clearAll() {
+        if(confirm('Delete all tasks?')) {
+            tasks = [];
+            saveTasks();
+            renderTasks();
+        }
+    }
+
+    function filterTasks(filter) {
+        currentFilter = filter;
+        renderTasks();
+    }
+
+    function updateFilterButtons() {
+        document.querySelectorAll('.filters button').forEach(btn => btn.classList.remove('active'));
+        if(currentFilter === 'all') document.querySelector('.filters button:nth-child(1)').classList.add('active');
+        if(currentFilter === 'completed') document.querySelector('.filters button:nth-child(2)').classList.add('active');
+        if(currentFilter === 'pending') document.querySelector('.filters button:nth-child(3)').classList.add('active');
+    }
+
+    renderTasks();
+</script>
+
+</body>
+</html>
